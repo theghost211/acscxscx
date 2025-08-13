@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>محرّر الكود — حفظ & مشاركة</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #111; color: #fff; padding: 20px; }
+    textarea { width: 100%; height: 250px; background: #000; color: #fff; border: 1px solid #555; padding: 10px; font-family: monospace; }
+    input, button { margin-top: 10px; padding: 10px; font-size: 16px; }
+    input { width: 100%; }
+    button { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>✍️ محرّر الكود — حفظ ومشاركة</h1>
+  <textarea id="editor" placeholder="اكتب الكود هنا..."></textarea><br>
+  <input type="text" id="fileName" placeholder="اسم الملف مع الامتداد (مثال: script.lua)"><br>
+  <button id="saveBtn">💾 حفظ الملف</button>
+  <button id="shareBtn">📤 مشاركة الملف</button>
+  <p id="status"></p>
+
+  <script>
+    const editor = document.getElementById('editor');
+    const fileNameInput = document.getElementById('fileName');
+    const saveBtn = document.getElementById('saveBtn');
+    const shareBtn = document.getElementById('shareBtn');
+    const statusEl = document.getElementById('status');
+
+    function guessMime(name) {
+      const ext = name.split('.').pop().toLowerCase();
+      const map = {
+        'txt': 'text/plain', 'lua': 'text/plain', 'js': 'application/javascript',
+        'json': 'application/json', 'py': 'text/x-python', 'html': 'text/html',
+        'css': 'text/css', 'md': 'text/markdown'
+      };
+      return map[ext] || 'text/plain';
+    }
+
+    function makeFile() {
+      let name = fileNameInput.value.trim() || 'code.txt';
+      if (!name.includes('.')) name += '.txt';
+      const blob = new Blob([editor.value], { type: guessMime(name) });
+      let file;
+      try { file = new File([blob], name, { type: guessMime(name) }); } catch {
+        blob.name = name;
+        file = blob;
+      }
+      return { file, name };
+    }
+
+    saveBtn.addEventListener('click', () => {
+      const { file, name } = makeFile();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      statusEl.textContent = `تم حفظ الملف: ${name}`;
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      const { file, name } = makeFile();
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: name });
+          statusEl.textContent = '✔ تمت المشاركة كملف حقيقي';
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            statusEl.textContent = '❌ فشل المشاركة كملف';
+            console.error(err);
+          }
+        }
+      } else if (navigator.share) {
+        try {
+          await navigator.share({ title: name, text: editor.value });
+          statusEl.textContent = '✔ تمت المشاركة كنص';
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            statusEl.textContent = '❌ فشل المشاركة كنص';
+          }
+        }
+      } else {
+        try {
+          await navigator.clipboard.writeText(editor.value);
+          statusEl.textContent = '📋 تم نسخ النص للحافظة';
+        } catch {
+          statusEl.textContent = '❌ جهازك لا يدعم المشاركة أو النسخ التلقائي';
+        }
+      }
+    });
+  </script>
+</body>
+</html>
