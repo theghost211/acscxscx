@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>محرّر الكود — حفظ & مشاركة</title>
+  <title>محرّر النصوص — حفظ & مشاركة</title>
   <style>
     body { font-family: Arial, sans-serif; background: #111; color: #fff; padding: 20px; }
     textarea { width: 100%; height: 250px; background: #000; color: #fff; border: 1px solid #555; padding: 10px; font-family: monospace; }
@@ -13,9 +13,9 @@
   </style>
 </head>
 <body>
-  <h1>✍️ محرّر الكود — حفظ ومشاركة</h1>
-  <textarea id="editor" placeholder="اكتب الكود هنا..."></textarea><br>
-  <input type="text" id="fileName" placeholder="اسم الملف مع الامتداد (مثال: script.lua)"><br>
+  <h1>✍️ محرّر النصوص — حفظ ومشاركة</h1>
+  <textarea id="editor" placeholder="اكتب النص هنا..."></textarea><br>
+  <input type="text" id="fileName" placeholder="اسم الملف (سيكون بصيغة txt)"><br>
   <button id="saveBtn">💾 حفظ الملف</button>
   <button id="shareBtn">📤 مشاركة الملف</button>
   <p id="status"></p>
@@ -27,22 +27,12 @@
     const shareBtn = document.getElementById('shareBtn');
     const statusEl = document.getElementById('status');
 
-    function guessMime(name) {
-      const ext = name.split('.').pop().toLowerCase();
-      const map = {
-        'txt': 'text/plain', 'lua': 'text/plain', 'js': 'application/javascript',
-        'json': 'application/json', 'py': 'text/x-python', 'html': 'text/html',
-        'css': 'text/css', 'md': 'text/markdown'
-      };
-      return map[ext] || 'text/plain';
-    }
-
     function makeFile() {
       let name = fileNameInput.value.trim() || 'code.txt';
-      if (!name.includes('.')) name += '.txt';
-      const blob = new Blob([editor.value], { type: guessMime(name) });
+      if (!name.endsWith('.txt')) name += '.txt';
+      const blob = new Blob([editor.value], { type: 'text/plain' });
       let file;
-      try { file = new File([blob], name, { type: guessMime(name) }); } catch {
+      try { file = new File([blob], name, { type: 'text/plain' }); } catch {
         blob.name = name;
         file = blob;
       }
@@ -64,7 +54,7 @@
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({ files: [file], title: name });
-          statusEl.textContent = '✔ تمت المشاركة كملف حقيقي';
+          statusEl.textContent = '✔ تمت المشاركة كملف txt حقيقي';
         } catch (err) {
           if (err.name !== 'AbortError') {
             statusEl.textContent = '❌ فشل المشاركة كملف';
